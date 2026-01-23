@@ -1,0 +1,24 @@
+# robots.txt for JNTC - Desserts Around the World
+# Allow all crawlers including AI bots to access all content
+
+User-agent: *
+Allow: /
+
+# Specifically allow common AI crawlers
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+# Sitemap (if you add one in the future)
+# Sitemap: https://gitl.net/sitemap.xml
