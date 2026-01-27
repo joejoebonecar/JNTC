@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,3 +38,259 @@
     </div>
 </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Pet (Emoji Prototype)</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; background:#f6f7fb; margin:0; padding:16px; }
+    .card { max-width: 520px; margin: 0 auto; background:white; border-radius: 14px; padding:16px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+    h1 { margin:0 0 10px; font-size: 22px; }
+    .row { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    .pet-area { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; padding:10px; border:2px dashed #e3e6f2; border-radius:12px; }
+    .pet { font-size: 64px; line-height: 1; }
+    .status { font-size: 14px; opacity:.85; text-align:center; min-height: 18px; }
+    .bars { width: 100%; margin-top: 10px; }
+    .bar { margin: 8px 0; }
+    .label { font-size: 13px; margin-bottom: 4px; display:flex; justify-content:space-between; }
+    .meter { height: 14px; background:#eef0f7; border-radius: 999px; overflow:hidden; }
+    .fill { height:100%; width:50%; background:#7aa7ff; transition: width .25s linear; }
+    .btns { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top: 12px; }
+    button { padding:10px; border-radius:10px; border:0; cursor:pointer; background:#111827; color:white; font-weight:600; }
+    button.secondary { background:#4b5563; }
+    button.poop { background:#b45309; }
+    .tiny { font-size: 12px; opacity:.75; margin-top: 10px; }
+    .poop-area { display:flex; gap:8px; align-items:center; justify-content:center; margin-top: 8px; min-height: 36px; }
+    .poop-icon { font-size: 28px; cursor:pointer; user-select:none; }
+    .poop-icon:active { transform: scale(0.95); }
+    .badge { font-size: 12px; padding:4px 8px; border-radius:999px; background:#eef0f7; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="row">
+      <h1>My Pet (Emoji Prototype)</h1>
+      <div class="badge" id="age">Age: 0m</div>
+    </div>
+
+    <div class="pet-area">
+      <div class="pet" id="pet">🙂</div>
+      <div class="status" id="status">Say hi to your pet.</div>
+      <div class="poop-area" id="poopArea"></div>
+    </div>
+
+    <div class="bars">
+      <div class="bar">
+        <div class="label"><span>Hunger</span><span id="hungerVal">100</span></div>
+        <div class="meter"><div class="fill" id="hungerFill"></div></div>
+      </div>
+      <div class="bar">
+        <div class="label"><span>Thirst</span><span id="thirstVal">100</span></div>
+        <div class="meter"><div class="fill" id="thirstFill"></div></div>
+      </div>
+      <div class="bar">
+        <div class="label"><span>Happiness</span><span id="happyVal">100</span></div>
+        <div class="meter"><div class="fill" id="happyFill"></div></div>
+      </div>
+      <div class="bar">
+        <div class="label"><span>Energy</span><span id="energyVal">100</span></div>
+        <div class="meter"><div class="fill" id="energyFill"></div></div>
+      </div>
+      <div class="bar">
+        <div class="label"><span>Cleanliness</span><span id="cleanVal">100</span></div>
+        <div class="meter"><div class="fill" id="cleanFill"></div></div>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button id="feedBtn">🍎 Feed</button>
+      <button id="waterBtn">💧 Water</button>
+      <button id="playBtn">🎾 Play</button>
+      <button id="sleepBtn" class="secondary">😴 Sleep</button>
+      <button id="fartBtn" class="poop">💨 Fart</button>
+      <button id="resetBtn" class="secondary">🔄 Reset</button>
+    </div>
+
+    <div class="tiny">
+      Logic test version: needs go down over time, buttons raise them, poop appears, click poop to clean.
+    </div>
+  </div>
+
+<script>
+  // --- Game state ---
+  const state = {
+    hunger: 100,
+    thirst: 100,
+    happiness: 100,
+    energy: 100,
+    cleanliness: 100,
+    poopCount: 0,
+    isSleeping: false,
+    ageMinutes: 0
+  };
+
+  // --- Helpers ---
+  const clamp = (n, min=0, max=100) => Math.max(min, Math.min(max, n));
+
+  function updateUI() {
+    // Values
+    document.getElementById('hungerVal').textContent = state.hunger;
+    document.getElementById('thirstVal').textContent = state.thirst;
+    document.getElementById('happyVal').textContent = state.happiness;
+    document.getElementById('energyVal').textContent = state.energy;
+    document.getElementById('cleanVal').textContent = state.cleanliness;
+    document.getElementById('age').textContent = `Age: ${state.ageMinutes}m`;
+
+    // Bars
+    document.getElementById('hungerFill').style.width = state.hunger + '%';
+    document.getElementById('thirstFill').style.width = state.thirst + '%';
+    document.getElementById('happyFill').style.width = state.happiness + '%';
+    document.getElementById('energyFill').style.width = state.energy + '%';
+    document.getElementById('cleanFill').style.width = state.cleanliness + '%';
+
+    // Pet face & message
+    const statusEl = document.getElementById('status');
+    const petEl = document.getElementById('pet');
+
+    if (state.isSleeping) {
+      petEl.textContent = '😴';
+      statusEl.textContent = 'Zzz... sleeping restores energy.';
+    } else {
+      // Determine worst need
+      const needs = [
+        { key:'hunger', label:'hungry', val: state.hunger },
+        { key:'thirst', label:'thirsty', val: state.thirst },
+        { key:'happiness', label:'bored', val: state.happiness },
+        { key:'energy', label:'tired', val: state.energy },
+        { key:'cleanliness', label:'dirty', val: state.cleanliness }
+      ].sort((a,b)=>a.val-b.val);
+
+      const worst = needs[0];
+
+      // Pet emoji based on overall mood
+      const avg = (state.hunger + state.thirst + state.happiness + state.energy + state.cleanliness) / 5;
+
+      if (avg >= 75) petEl.textContent = '😄';
+      else if (avg >= 50) petEl.textContent = '🙂';
+      else if (avg >= 30) petEl.textContent = '😟';
+      else petEl.textContent = '😭';
+
+      // Message based on worst
+      if (worst.val < 25) statusEl.textContent = `I’m really ${worst.label}!`;
+      else if (worst.val < 45) statusEl.textContent = `I’m getting ${worst.label}.`;
+      else statusEl.textContent = 'I’m okay.';
+
+      // If poop exists, remind
+      if (state.poopCount > 0 && state.cleanliness < 70) {
+        statusEl.textContent = 'Uh oh… I need cleaning! Click the poop 💩';
+      }
+    }
+
+    // Poop area
+    const poopArea = document.getElementById('poopArea');
+    poopArea.innerHTML = '';
+    for (let i = 0; i < state.poopCount; i++) {
+      const span = document.createElement('span');
+      span.className = 'poop-icon';
+      span.textContent = '💩';
+      span.title = 'Click to clean!';
+      span.addEventListener('click', () => {
+        state.poopCount = Math.max(0, state.poopCount - 1);
+        state.cleanliness = clamp(state.cleanliness + 25);
+        updateUI();
+      });
+      poopArea.appendChild(span);
+    }
+  }
+
+  function tick() {
+    // Age increases each minute (we’ll speed up time: 1 “minute” = 10 seconds)
+    // We also drain needs each tick.
+    if (!state.isSleeping) {
+      state.hunger = clamp(state.hunger - 2);
+      state.thirst = clamp(state.thirst - 2);
+      state.happiness = clamp(state.happiness - 1);
+      state.energy = clamp(state.energy - 1);
+      // cleanliness drops faster if poop exists
+      const dirtRate = state.poopCount > 0 ? 3 : 1;
+      state.cleanliness = clamp(state.cleanliness - dirtRate);
+    } else {
+      // sleeping restores energy, slightly helps happiness
+      state.energy = clamp(state.energy + 4);
+      state.happiness = clamp(state.happiness + 1);
+      // hunger/thirst still drift down a bit while sleeping
+      state.hunger = clamp(state.hunger - 1);
+      state.thirst = clamp(state.thirst - 1);
+
+      // auto-wake when energy is high
+      if (state.energy >= 90) state.isSleeping = false;
+    }
+
+    // Poop events: occasionally appear, plus forced by fart
+    // Random poop chance (small) each tick
+    if (Math.random() < 0.15 && state.poopCount < 3 && !state.isSleeping) {
+      state.poopCount += 1;
+    }
+
+    updateUI();
+  }
+
+  // --- Button actions ---
+  document.getElementById('feedBtn').addEventListener('click', () => {
+    state.hunger = clamp(state.hunger + 25);
+    state.happiness = clamp(state.happiness + 2);
+    updateUI();
+  });
+
+  document.getElementById('waterBtn').addEventListener('click', () => {
+    state.thirst = clamp(state.thirst + 25);
+    updateUI();
+  });
+
+  document.getElementById('playBtn').addEventListener('click', () => {
+    state.happiness = clamp(state.happiness + 20);
+    state.energy = clamp(state.energy - 5);
+    state.hunger = clamp(state.hunger - 2);
+    updateUI();
+  });
+
+  document.getElementById('sleepBtn').addEventListener('click', () => {
+    state.isSleeping = true;
+    updateUI();
+  });
+
+  document.getElementById('fartBtn').addEventListener('click', () => {
+    // silly action that creates poop and reduces cleanliness
+    state.poopCount = Math.min(3, state.poopCount + 1);
+    state.cleanliness = clamp(state.cleanliness - 15);
+    state.happiness = clamp(state.happiness + 3);
+    updateUI();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state.hunger = 100;
+    state.thirst = 100;
+    state.happiness = 100;
+    state.energy = 100;
+    state.cleanliness = 100;
+    state.poopCount = 0;
+    state.isSleeping = false;
+    state.ageMinutes = 0;
+    updateUI();
+  });
+
+  // --- Timers ---
+  // Speed: tick every 2 seconds so you can test faster
+  setInterval(tick, 2000);
+  // Age "minute" every 10 seconds (fake-time)
+  setInterval(() => { state.ageMinutes += 1; updateUI(); }, 10000);
+
+  // Init
+  updateUI();
+</script>
+</body>
+</html>
+
